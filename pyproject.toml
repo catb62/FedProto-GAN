@@ -1,0 +1,73 @@
+# =====================================================================
+# For a full TOML configuration guide, check the Flower docs:
+# https://flower.ai/docs/framework/how-to-configure-pyproject-toml.html
+# =====================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fedproto"
+version = "1.0.0"
+description = "fedproto: A Flower / PyTorch app for Federated Prototype Learning"
+license = "Apache-2.0"
+# Dependencies for your Flower App
+dependencies = [
+    "flwr[simulation]>=1.22.0",
+    "flwr-datasets[vision]>=0.5.0",
+    "torch==2.7.1",
+    "torchvision==0.22.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "zhangqihang"
+
+# Point to your ServerApp and ClientApp objects
+[tool.flwr.app.components]
+serverapp = "fedproto.server_app:app"
+clientapp = "fedproto.client_app:app"
+
+# Custom config values accessible via `context.run_config`
+[tool.flwr.app.config]
+num-server-rounds = 3
+fraction-train = 1
+local-epochs = 1
+lr = 0.01
+dataset-name = "mnist"
+model-name = "resnet_mnist" 
+partitioner-type = "dirichlet"  # "iid" or "dirichlet"
+seed = 42
+alpha = 0.1
+min-partition-size = 10
+self-balancing = true
+shuffle = true
+partition-by = "label"
+soft-alpha = 0.5  # 1.0 means hard update (use global entirely)
+global-distill-weight = 0.1
+
+client-model-dir = "checkpoints"
+client-model-prefix = "client_model"
+cgan-epochs = 10
+cgan-noise-dim = 100
+cgan-lr = 0.0002
+cgan-beta1 = 0.5
+
+# Default federation to use when running the app
+[tool.flwr.federations]
+default = "local-simulation"
+
+# Local simulation federation with 10 virtual SuperNodes
+[tool.flwr.federations.local-simulation]
+options.num-supernodes = 10
+# options.backend.client-resources.num-cpus = 1 # each ClientApp assumes to use 1 CPU (default is 2)
+# options.backend.client-resources.num-gpus = 0.25 # each ClientApp uses 25% of VRAM (default is 0.0)
+
+# Remote federation example for use with SuperLink
+[tool.flwr.federations.remote-federation]
+address = "<SUPERLINK-ADDRESS>:<PORT>"
+insecure = true  # Remove this line to enable TLS
+# root-certificates = "<PATH/TO/ca.crt>"  # For TLS setup
